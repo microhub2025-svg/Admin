@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Admin - Upload Books & View Users & Comments</title>
+<style>
+  /* Reset & base */
+  * {
+    box-sizing: border-box;
+    transition: all 0.3s ease;
+  }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 30px;
+    background: #f9fafc;
+    color: #333;
+  }
+  input, textarea, select {
+    width: 100%;
+    padding: 10px 15px;
+    margin: 10px 0;
+    border: 1.8px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 1rem;
+    outline-offset: 2px;
+    outline-color: transparent;
+  }
+  input:focus, textarea:focus, select:focus {
+    border-color: #2563eb;
+    outline-color: #2563eb;
+  }
+  button {
+    cursor: pointer;
+    background: #2563eb;
+    border: none;
+    color: white;
+    padding: 12px 25px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 1rem;
+    margin: 10px 8px 20px 0;
+    box-shadow: 0 5px 15px rgb(37 99 235 / 0.3);
+    user-select: none;
+  }
+  button:hover {
+    background: #1e40af;
+    box-shadow: 0 8px 20px rgb(30 64 175 / 0.5);
+    transform: translateY(-2px);
+  }
+  h2 {
+    font-weight: 700;
+    font-size: 2rem;
+    margin-bottom: 25px;
+    color: #1e40af;
+    text-align: center;
+  }
+  /* Container for form */
+  .upload-section {
+    max-width: 450px;
+    margin: 0 auto 50px auto;
+    background: white;
+    padding: 30px 40px;
+    border-radius: 14px;
+    box-shadow: 0 15px 30px rgb(0 0 0 / 0.1);
+  }
+
+  /* Buttons container */
+  .actions {
+    max-width: 450px;
+    margin: 0 auto 30px auto;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  /* Popup styles */
+  .popup {
+    opacity: 0;
+    pointer-events: none;
+    position: fixed;
+    top: 10%;
+    left: 50%;
+    transform: translateX(-50%) translateY(-30px);
+    background: #fff;
+    padding: 30px 25px;
+    max-height: 75vh;
+    overflow-y: auto;
+    width: 400px;
+    border-radius: 12px;
+    box-shadow: 0 25px 40px rgb(0 0 0 / 0.2);
+    transition: all 0.35s ease;
+    z-index: 1200;
+  }
+  .popup.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
+  .popup h3 {
+    margin-top: 0;
+    font-weight: 700;
+    color: #2563eb;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+  .book-item, .user-item, .comment-item {
+    border-bottom: 1px solid #e2e8f0;
+    padding: 12px 0;
+    font-size: 0.95rem;
+    position: relative;
+  }
+  .book-item b, .user-item b, .comment-item b {
+    color: #1e40af;
+  }
+  .popup button.close-btn {
+    background: #ef4444;
+    box-shadow: 0 5px 15px rgb(239 68 68 / 0.4);
+    margin-top: 20px;
+    width: 100%;
+  }
+  .popup button.close-btn:hover {
+    background: #b91c1c;
+    box-shadow: 0 8px 25px rgb(185 28 28 / 0.6);
+  }
+
+  /* Controls inside popups */
+  .popup .controls {
+    display: flex;
+    justify-content: center;
+    margin-top: 20px;
+  }
+  .popup .controls button {
+    width: auto;
+    margin: 0 8px;
+    padding: 8px 16px;
+    background: #3b82f6;
+    box-shadow: 0 4px 10px rgb(59 130 246 / 0.4);
+  }
+  .popup .controls button:hover {
+    background: #1d4ed8;
+    box-shadow: 0 6px 14px rgb(29 78 216 / 0.6);
+  }
+  .user-item button, 
+  .comment-item button {
+    margin: 5px 5px 0 0;
+    background: linear-gradient(135deg, #f43f5e, #dc2626);
+    color: white;
+    padding: 8px 16px;
+    border: none;
+    border-radius: 25px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(244, 63, 94, 0.4);
+    transition: all 0.25s ease;
+  }
+
+  .user-item button:hover, 
+  .comment-item button:hover {
+    background: linear-gradient(135deg, #dc2626, #b91c1c);
+    box-shadow: 0 6px 20px rgba(185, 28, 28, 0.6);
+    transform: scale(1.05);
+  }
+
+  .user-item button:active, 
+  .comment-item button:active {
+    transform: scale(0.96);
+  }
+
+  /* View Info Button */
+  .view-info-btn {
+    background: linear-gradient(135deg, #10b981, #059669) !important;
+    box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4) !important;
+  }
+
+  .view-info-btn:hover {
+    background: linear-gradient(135deg, #059669, #047857) !important;
+    box-shadow: 0 6px 20px rgba(5, 150, 105, 0.6) !important;
+  }
+  
+  /* Level selector styling */
+  .level-selector {
+    margin: 15px 0;
+  }
+  .level-selector label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #374151;
+  }
+
+  /* Download option styling */
+  .download-option {
+    display: flex;
+    align-items: center;
+    margin: 15px 0;
+    padding: 12px;
+    background: #f0f9ff;
+    border: 2px solid #0ea5e9;
+    border-radius: 8px;
+  }
+
+  .download-option input[type="checkbox"] {
+    width: auto;
+    margin: 0 10px 0 0;
+    transform: scale(1.2);
+    accent-color: #0ea5e9;
+  }
+
+  .download-option label {
+    margin: 0;
+    font-weight: 600;
+    color: #0c4a6e;
+    cursor: pointer;
+  }
+
+  .download-status {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-left: 10px;
+  }
+
+  .download-enabled {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  .download-disabled {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+
+  .book-item button {
+    margin: 5px 5px 0 0;
+    padding: 6px 12px;
+    font-size: 0.85rem;
+  }
+
+  .toggle-download-btn {
+    background: #0ea5e9 !important;
+  }
+
+  .toggle-download-btn:hover {
+    background: #0284c7 !important;
+  }
+
+  /* User Details Modal */
+  .user-details-modal {
+    opacity: 0;
+    pointer-events: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1300;
+    transition: all 0.3s ease;
+  }
+
+  .user-details-modal.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .user-details-content {
+    background: white;
+    padding: 35px;
+    border-radius: 16px;
+    max-width: 500px;
+    width: 90%;
+    max-height: 80vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    transform: scale(0.9);
+    transition: transform 0.3s ease;
+  }
+
+  .user-details-modal.show .user-details-content {
+    transform: scale(1);
+  }
+
+  .user-details-content h3 {
+    margin: 0 0 25px 0;
+    color: #1e40af;
+    font-size: 1.5rem;
+    text-align: center;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 15px;
+  }
+
+  .user-detail-item {
+    margin: 15px 0;
+    padding: 12px;
+    background: #f8fafc;
+    border-radius: 8px;
+    border-left: 4px solid #3b82f6;
+  }
+
+  .user-detail-item strong {
+    color: #374151;
+    display: inline-block;
+    min-width: 120px;
+    margin-bottom: 5px;
+  }
+
+  .user-detail-value {
+    color: #1f2937;
+    font-weight: 500;
+  }
+
+  .modal-close-btn {
+    background: #6b7280 !important;
+    width: 100%;
+    margin-top: 25px;
+    padding: 12px;
+    font-size: 1rem;
+  }
+
+  .modal-close-btn:hover {
+    background: #4b5563 !important;
+  }
+</style>
+</head>
+<body>
+
+<div class="upload-section">
+  <h2>Admin - Upload Book</h2>
+  <input type="text" id="bookName" placeholder="Book Name" autocomplete="off" />
+  <textarea id="bookBrief" placeholder="Brief about the book" rows="3" autocomplete="off"></textarea>
+  <input type="file" id="bookFile" accept="application/pdf" />
+  
+  <!-- Download Option -->
+  <div class="download-option">
+    <input type="checkbox" id="allowDownload" />
+    <label for="allowDownload">📥 Allow users to download this book</label>
+  </div>
+  
+  <button onclick="uploadBook()">Upload</button>
+</div>
+
+<div class="actions">
+  <button onclick="showBooksPopup()">View Uploaded Books</button>
+  <button onclick="showUsersPopup()">View User's Details</button>
+  <button onclick="showCommentsPopup()">Show User's Comments</button>
+  <button onclick="showAddWordPopup()">Add New Word</button>
+</div>
+
+<!-- Books Popup -->
+<div id="booksPopup" class="popup" role="dialog" aria-modal="true" aria-labelledby="booksTitle" tabindex="-1">
+  <h3 id="booksTitle">Uploaded Books</h3>
+  <div id="bookList"></div>
+  <div class="controls">
+    <button onclick="prevPage()">Prev</button>
+    <button onclick="nextPage()">Next</button>
+  </div>
+  <button class="close-btn" onclick="closeBooksPopup()">Close</button>
+</div>
+
+<!-- Users Popup -->
+<div id="usersPopup" class="popup" role="dialog" aria-modal="true" aria-labelledby="usersTitle" tabindex="-1">
+  <h3 id="usersTitle">Registered Users</h3>
+  <div id="usersList"></div>
+  <button class="close-btn" onclick="closeUsersPopup()">Close</button>
+</div>
+
+<!-- Comments Popup -->
+<div id="commentsPopup" class="popup" role="dialog" aria-modal="true" aria-labelledby="commentsTitle" tabindex="-1">
+  <h3 id="commentsTitle">User Comments</h3>
+  <div id="commentsList"></div>
+  <button class="close-btn" onclick="closeCommentsPopup()">Close</button>
+</div>
+
+<!-- Add New Word Popup -->
+<div id="addWordPopup" class="popup" role="dialog" aria-modal="true" aria-labelledby="addWordTitle" tabindex="-1">
+  <h3 id="addWordTitle">Add New Word</h3>
+  <input type="text" id="wordText" placeholder="Word" autocomplete="off" />
+  <textarea id="wordMeaning" placeholder="Meaning" rows="3" autocomplete="off"></textarea>
+  <input type="text" id="wordClass" placeholder="Word Class (noun, verb, etc.)" autocomplete="off" />
+  
+  <div class="level-selector">
+    <label for="wordLevel"><b>Level:</b></label>
+    <select id="wordLevel">
+      <option value="Beginner">Beginner</option>
+      <option value="Pre-Intermediate">Pre-Intermediate</option>
+      <option value="Intermediate">Intermediate</option>
+      <option value="Advanced">Advanced</option>
+    </select>
+  </div>
+  
+  <button onclick="saveWord()">Save Word</button>
+  <button class="close-btn" onclick="closeAddWordPopup()">Close</button>
+</div>
+
+<!-- User Details Modal -->
+<div id="userDetailsModal" class="user-details-modal">
+  <div class="user-details-content">
+    <h3 id="userDetailsTitle">User Details</h3>
+    <div id="userDetailsBody"></div>
+    <button class="modal-close-btn" onclick="closeUserDetailsModal()">Close</button>
+  </div>
+</div>
+
+<script>
+let currentPage = 0;
+const itemsPerPage = 5;
+
+function uploadBook(){
+  const name = document.getElementById("bookName").value.trim();
+  const brief = document.getElementById("bookBrief").value.trim();
+  const file = document.getElementById("bookFile").files[0];
+  const allowDownload = document.getElementById("allowDownload").checked;
+
+  if(!name || !brief || !file){
+    alert("Please fill all fields and select a PDF");
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = function(e){
+    let books = JSON.parse(localStorage.getItem("books") || "[]");
+    books.push({ 
+      name, 
+      brief, 
+      pdf: e.target.result, 
+      allowDownload: allowDownload,
+      uploadDate: new Date().toISOString(),
+      id: Date.now()
+    });
+    localStorage.setItem("books", JSON.stringify(books));
+    alert("Book uploaded successfully!" + (allowDownload ? " (Download enabled)" : " (View only)"));
+    
+    // Clear form
+    document.getElementById("bookName").value = "";
+    document.getElementById("bookBrief").value = "";
+    document.getElementById("bookFile").value = "";
+    document.getElementById("allowDownload").checked = false;
+  };
+  reader.readAsDataURL(file);
+}
+
+function showBooksPopup(){
+  currentPage = 0;
+  const popup = document.getElementById("booksPopup");
+  popup.classList.add("show");
+  loadBooks();
+  popup.focus();
+}
+
+function closeBooksPopup(){
+  const popup = document.getElementById("booksPopup");
+  popup.classList.remove("show");
+}
+
+function loadBooks(){
+  let books = JSON.parse(localStorage.getItem("books") || "[]");
+  let start = currentPage * itemsPerPage;
+  let end = start + itemsPerPage;
+  let pagedBooks = books.slice(start, end);
+
+  let html = "";
+  pagedBooks.forEach((book, index) => {
+    const globalIndex = start + index;
+    const downloadStatus = book.allowDownload ? 
+      '<span class="download-status download-enabled">📥 Download Enabled</span>' : 
+      '<span class="download-status download-disabled">👁️ View Only</span>';
+    
+    html += `<div class="book-item" tabindex="0">
+               <b>${book.name}</b>${downloadStatus}<br>
+               <small>${book.brief}</small><br>
+               <button onclick="editBook(${globalIndex})">Edit</button>
+               <button onclick="toggleDownload(${globalIndex})" class="toggle-download-btn">
+                 ${book.allowDownload ? '🚫 Disable Download' : '📥 Enable Download'}
+               </button>
+               <button onclick="deleteBook(${globalIndex})">Delete</button>
+             </div>`;
+  });
+  document.getElementById("bookList").innerHTML = html || "<p style='text-align:center;color:#777;'>No books uploaded.</p>";
+}
+
+function toggleDownload(index){
+  let books = JSON.parse(localStorage.getItem("books") || "[]");
+  const book = books[index];
+  book.allowDownload = !book.allowDownload;
+  books[index] = book;
+  localStorage.setItem("books", JSON.stringify(books));
+  
+  alert(`Download ${book.allowDownload ? 'enabled' : 'disabled'} for "${book.name}"`);
+  loadBooks();
+}
+
+function editBook(index){
+  let books = JSON.parse(localStorage.getItem("books") || "[]");
+  let book = books[index];
+  let newName = prompt("Edit Book Name", book.name);
+  let newBrief = prompt("Edit Book Brief", book.brief);
+  if(newName && newBrief){
+    book.name = newName;
+    book.brief = newBrief;
+    books[index] = book;
+    localStorage.setItem("books", JSON.stringify(books));
+    loadBooks();
+  }
+}
+
+function deleteBook(index){
+  let books = JSON.parse(localStorage.getItem("books") || "[]");
+  if(confirm("Delete this book?")){
+    books.splice(index, 1);
+    localStorage.setItem("books", JSON.stringify(books));
+    loadBooks();
+  }
+}
+
+function nextPage(){
+  let books = JSON.parse(localStorage.getItem("books") || "[]");
+  if((currentPage+1)*itemsPerPage < books.length){
+    currentPage++;
+    loadBooks();
+  }
+}
+
+function prevPage(){
+  if(currentPage > 0){
+    currentPage--;
+    loadBooks();
+  }
+}
+
+function showUsersPopup(){
+  const users = JSON.parse(localStorage.getItem("users") || "[]");
+  const usersList = document.getElementById("usersList");
+  if(users.length === 0){
+    usersList.innerHTML = "<p style='text-align:center;color:#777;'>No registered users.</p>";
+  } else {
+    usersList.innerHTML = users.map((u, index) =>
+      `<div class="user-item" tabindex="0">
+        <b>${u.firstName} ${u.lastName}</b><br>
+        Username: ${u.username}<br>
+        Date of Birth: ${u.dob}<br>
+        <button onclick="viewUserDetails(${index})" class="view-info-btn">👁️ View Info</button>
+        <button onclick="deleteUser(${index})">Delete User</button>
+      </div>`
+    ).join("");
+  }
+  const popup = document.getElementById("usersPopup");
+  popup.classList.add("show");
+  popup.focus();
+}
+
+function viewUserDetails(index){
+  const users = JSON.parse(localStorage.getItem("users") || "[]");
+  const user = users[index];
+
+  document.getElementById("userDetailsTitle").textContent = `${user.firstName} ${user.lastName} - Details`;
+
+  const detailsHTML = `
+    <div class="user-detail-item">
+      <strong>🧑 First Name:</strong>
+      <div class="user-detail-value">${user.firstName}</div>
+    </div>
+    <div class="user-detail-item">
+      <strong>👩 Last Name:</strong>
+      <div class="user-detail-value">${user.lastName}</div>
+    </div>
+    <div class="user-detail-item">
+      <strong>🔍 Username:</strong>
+      <div class="user-detail-value">${user.username}</div>
+    </div>
+    <div class="user-detail-item">
+      <strong>🔑 Password:</strong>
+      <div class="user-detail-value">${user.password || 'Not set'}</div>
+    </div>
+    <div class="user-detail-item">
+      <strong>📅 Date of Birth:</strong>
+      <div class="user-detail-value">${user.dob}</div>
+    </div>
+    <div class="user-detail-item">
+      <strong>📞 Mobile No:</strong>
+      <div class="user-detail-value">${user.phone || 'Not provided'}</div>
+    </div>
+    <div class="user-detail-item">
+      <strong>⚧ Gender:</strong>
+      <div class="user-detail-value">${user.gender || 'Not specified'}</div>
+    </div>
+  `;
+
+  document.getElementById("userDetailsBody").innerHTML = detailsHTML;
+  document.getElementById("userDetailsModal").classList.add("show");
+}
+
+
+function closeUserDetailsModal(){
+  document.getElementById("userDetailsModal").classList.remove("show");
+}
+
+function deleteUser(index){
+  let users = JSON.parse(localStorage.getItem("users") || "[]");
+  if(confirm("Delete this user?")){
+    users.splice(index, 1);
+    localStorage.setItem("users", JSON.stringify(users));
+    showUsersPopup(); // reload list
+  }
+}
+
+function closeUsersPopup(){
+  const popup = document.getElementById("usersPopup");
+  popup.classList.remove("show");
+}
+
+function showCommentsPopup(){
+  const comments = JSON.parse(localStorage.getItem("comments") || "[]");
+  const commentsList = document.getElementById("commentsList");
+  if(comments.length === 0){
+    commentsList.innerHTML = "<p style='text-align:center;color:#777;'>No comments yet.</p>";
+  } else {
+    commentsList.innerHTML = comments.map((c, index) =>
+      `<div class="comment-item" tabindex="0">
+        <b>${c.username}:</b> ${c.comment}<br>
+        <button onclick="deleteComment(${index})">Delete Comment</button>
+      </div>`
+    ).join("");
+  }
+  const popup = document.getElementById("commentsPopup");
+  popup.classList.add("show");
+  popup.focus();
+}
+
+function deleteComment(index){
+  let comments = JSON.parse(localStorage.getItem("comments") || "[]");
+  if(confirm("Delete this comment?")){
+    comments.splice(index, 1);
+    localStorage.setItem("comments", JSON.stringify(comments));
+    showCommentsPopup(); // reload list
+  }
+}
+
+function closeCommentsPopup(){
+  const popup = document.getElementById("commentsPopup");
+  popup.classList.remove("show");
+}
+
+// Show Add Word Popup
+function showAddWordPopup(){
+  document.getElementById("addWordPopup").classList.add("show");
+  document.getElementById("wordText").focus();
+}
+
+// Close Add Word Popup
+function closeAddWordPopup(){
+  document.getElementById("addWordPopup").classList.remove("show");
+}
+
+// Save Word to LocalStorage
+function saveWord(){
+  const word = document.getElementById("wordText").value.trim();
+  const meaning = document.getElementById("wordMeaning").value.trim();
+  const wordClass = document.getElementById("wordClass").value.trim();
+  const level = document.getElementById("wordLevel").value;
+
+  if(!word || !meaning || !wordClass){
+    alert("Please fill all fields!");
+    return;
+  }
+
+  let words = JSON.parse(localStorage.getItem("words") || "[]");
+  words.push({ word, meaning, wordClass, level });
+  localStorage.setItem("words", JSON.stringify(words));
+
+  alert("Word added successfully!");
+  
+  document.getElementById("wordText").value = "";
+  document.getElementById("wordMeaning").value = "";
+  document.getElementById("wordClass").value = "";
+  document.getElementById("wordLevel").value = "Beginner";
+  
+  closeAddWordPopup();
+}
+
+// Close user details modal when clicking outside
+document.getElementById("userDetailsModal").addEventListener("click", function(e) {
+  if (e.target === this) {
+    closeUserDetailsModal();
+  }
+});
+const firebaseConfig = {
+  apiKey: "AIzaSyD_Fz-XBGTmFFljsLRQn3V9OXUYOyQUD-w",
+  authDomain: "micro-hub-d304b.firebaseapp.com",
+  projectId: "micro-hub-d304b",
+  storageBucket: "micro-hub-d304b.firebasestorage.app",
+  messagingSenderId: "45719844140",
+  appId: "1:45719844140:web:2176ae9df6526e73fe6889",
+  measurementId: "G-85KC45XLBM"
+};
+</script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js";
+  import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore.js";
+
+  const firebaseConfig = { /* your config here */ };
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  async function uploadBook() {
+    const title = document.getElementById("title").value;
+    const date = document.getElementById("date").value;
+
+    await addDoc(collection(db, "books"), {
+      title: title,
+      date: date
+    });
+
+    alert("Book/Date uploaded!");
+  }
+</script>
+
+<input id="title" placeholder="Book Title">
+<input id="date" type="date">
+<button onclick="uploadBook()">Upload</button>
+
+</body>
+</html>
